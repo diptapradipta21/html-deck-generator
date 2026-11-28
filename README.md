@@ -32,7 +32,10 @@ python3 generator.py presentation.html -o Boardroom_Deck.pdf
 - **Dynamic Chromium Discovery:** Auto-detects Playwright cache, headless Linux Chromium, and Google Chrome binaries.
 - **Instant Scaffolding:** `--scaffold` generates a ready-to-present executive deck with typography, cards, and dark gradients.
 - **Render Timeout Guard:** `--timeout SECONDS` (default 120) aborts a hung Chromium process instead of blocking the shell forever.
-- **Safe Scaffolding:** `--scaffold` refuses to clobber an existing deck unless `--force` is passed.
+- **Safe Scaffolding:** `--scaffold` refuses to clobber an existing deck unless `--force` is passed, and creates any missing parent directories.
+- **Nested Output Paths:** `-o build/q1/Deck.pdf` creates the destination folders instead of letting Chromium fail on a missing directory.
+- **Strict Timeout Validation:** `--timeout` rejects zero or negative values with exit code 2 so a bad flag never reaches Chromium.
+- **Version Probe:** `python3 generator.py --version` prints the installed release.
 - **Zero-Clipping Compositor:** Uses `--headless=new` and `--run-all-compositor-stages-before-draw` to prevent partial font renders.
 
 ---

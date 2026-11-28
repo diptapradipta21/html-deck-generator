@@ -67,5 +67,40 @@ class TestDeckGenerator(unittest.TestCase):
             self.assertEqual(ctx.exception.code, 0)
             self.assertIn("<!DOCTYPE html>", target.read_text(encoding="utf-8"))
 
+    def test_scaffold_creates_missing_parent_directories(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            target = Path(tmpdir) / "decks" / "q1" / "deck.html"
+            with patch.object(sys, "argv", ["generator.py", "--scaffold", str(target)]):
+                with self.assertRaises(SystemExit) as ctx:
+                    main()
+            self.assertEqual(ctx.exception.code, 0)
+            self.assertTrue(target.exists())
+
+    def test_render_creates_missing_output_directory(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            html = Path(tmpdir) / "deck.html"
+            html.write_text(SAMPLE_DECK_HTML, encoding="utf-8")
+            out = Path(tmpdir) / "build" / "final" / "deck.pdf"
+            with patch("subprocess.run") as mock_run:
+                mock_run.return_value = subprocess.CompletedProcess(args=[], returncode=0, stdout="", stderr="")
+                render_html_to_pdf(str(html), str(out), timeout=5)
+            self.assertTrue(out.parent.is_dir())
+
+    def test_timeout_must_be_positive(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            html = Path(tmpdir) / "deck.html"
+            html.write_text(SAMPLE_DECK_HTML, encoding="utf-8")
+            for bad in ("0", "-3"):
+                with patch.object(sys, "argv", ["generator.py", str(html), "--timeout", bad]):
+                    with self.assertRaises(SystemExit) as ctx:
+                        main()
+                self.assertEqual(ctx.exception.code, 2, bad)
+
+    def test_version_flag_exits_zero(self):
+        with patch.object(sys, "argv", ["generator.py", "--version"]):
+            with self.assertRaises(SystemExit) as ctx:
+                main()
+        self.assertEqual(ctx.exception.code, 0)
+
 if __name__ == "__main__":
     unittest.main()

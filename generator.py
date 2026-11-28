@@ -13,6 +13,8 @@ import subprocess
 import shutil
 from pathlib import Path
 
+__version__ = "1.2.0"
+
 DEFAULT_CSS = """
 @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800;900&display=swap');
 
@@ -205,24 +207,26 @@ def find_chromium():
 def render_html_to_pdf(input_html: str, output_pdf: str, chrome_path: str = None, timeout: int = 120):
     try:
         chrome = chrome_path or find_chromium()
-        in_path = Path(input_html).resolve()
-        out_path = Path(output_pdf).resolve()
+        in_path = Path(input_html).expanduser().resolve()
+        out_path = Path(output_pdf).expanduser().resolve()
 
         if not in_path.exists():
             print(f"[!] Input HTML not found: {in_path}", file=sys.stderr)
             return False
+        if not out_path.parent.exists():
+            out_path.parent.mkdir(parents=True, exist_ok=True)
 
         print(f"[*] Rendering {in_path.name} to {out_path.name} via Chromium...")
         cmd = [
-        chrome,
-        "--headless=new",
-        "--no-sandbox",
-        "--disable-gpu",
-        "--run-all-compositor-stages-before-draw",
-        "--no-pdf-header-footer",
-        f"--print-to-pdf={out_path}",
-        str(in_path)
-    ]
+            chrome,
+            "--headless=new",
+            "--no-sandbox",
+            "--disable-gpu",
+            "--run-all-compositor-stages-before-draw",
+            "--no-pdf-header-footer",
+            f"--print-to-pdf={out_path}",
+            str(in_path),
+        ]
         res = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
     except subprocess.TimeoutExpired:
         print(f"[!] Chromium render timed out after {timeout}s", file=sys.stderr)
@@ -246,8 +250,12 @@ def main():
     parser.add_argument("--check-chrome", action="store_true", help="Probe and display detected Chromium/Chrome binary path")
     parser.add_argument("--timeout", type=int, default=120, help="Seconds before the Chromium render is aborted (default: 120)")
     parser.add_argument("--force", action="store_true", help="Allow --scaffold to overwrite an existing file")
+    parser.add_argument("--version", action="version", version=f"html-deck-generator {__version__}")
 
     args = parser.parse_args()
+
+    if args.timeout <= 0:
+        parser.error("--timeout must be greater than 0 seconds")
 
     if args.check_chrome:
         binary = find_chromium()
@@ -257,10 +265,11 @@ def main():
         sys.exit(0 if exists else 1)
 
     if args.scaffold:
-        out_file = Path(args.scaffold)
+        out_file = Path(args.scaffold).expanduser()
         if out_file.exists() and not args.force:
             print(f"[!] Refusing to overwrite existing file: {out_file} (use --force)", file=sys.stderr)
             sys.exit(1)
+        out_file.parent.mkdir(parents=True, exist_ok=True)
         out_file.write_text(SAMPLE_DECK_HTML, encoding="utf-8")
         print(f"[✓] Scaffolded executive HTML presentation template to: {out_file.resolve()}")
         sys.exit(0)
