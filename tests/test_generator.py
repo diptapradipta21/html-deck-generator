@@ -8,7 +8,7 @@ from unittest.mock import patch
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from generator import find_chromium, main, render_html_to_pdf, SAMPLE_DECK_HTML
+from generator import find_chromium, main, render_html_to_pdf, resolve_binary, SAMPLE_DECK_HTML
 
 class TestDeckGenerator(unittest.TestCase):
     def test_sample_deck_html_structure(self):
@@ -37,6 +37,22 @@ class TestDeckGenerator(unittest.TestCase):
             target.write_text(SAMPLE_DECK_HTML, encoding="utf-8")
             self.assertTrue(target.exists())
             self.assertGreater(target.stat().st_size, 500)
+
+    def test_resolve_binary_rejects_missing_path(self):
+        self.assertFalse(resolve_binary("/nonexistent/chrome"))
+        self.assertFalse(resolve_binary(""))
+
+    def test_resolve_binary_accepts_real_binary(self):
+        self.assertTrue(resolve_binary(sys.executable))
+
+    @patch("subprocess.run")
+    def test_missing_chrome_fails_before_subprocess(self, mock_run):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            html = Path(tmpdir) / "deck.html"
+            html.write_text(SAMPLE_DECK_HTML, encoding="utf-8")
+            ok = render_html_to_pdf(str(html), str(Path(tmpdir) / "out.pdf"), chrome_path="/nonexistent/chrome")
+            self.assertFalse(ok)
+            mock_run.assert_not_called()
 
     @patch("subprocess.run")
     def test_render_timeout_returns_false(self, mock_run):

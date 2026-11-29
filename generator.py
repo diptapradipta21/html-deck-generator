@@ -204,9 +204,25 @@ def find_chromium():
             return c
     return "chrome"
 
+def resolve_binary(candidate: str) -> bool:
+    """True when candidate is an existing file or resolvable on PATH."""
+    if not candidate:
+        return False
+    if os.path.sep in candidate:
+        return Path(candidate).exists()
+    return shutil.which(candidate) is not None
+
+
 def render_html_to_pdf(input_html: str, output_pdf: str, chrome_path: str = None, timeout: int = 120):
     try:
         chrome = chrome_path or find_chromium()
+        if not resolve_binary(chrome):
+            print(
+                f"[!] No Chromium/Chrome binary found (tried {chrome!r}). "
+                "Install Chrome or pass --chrome /path/to/binary.",
+                file=sys.stderr,
+            )
+            return False
         in_path = Path(input_html).expanduser().resolve()
         out_path = Path(output_pdf).expanduser().resolve()
 
@@ -259,7 +275,7 @@ def main():
 
     if args.check_chrome:
         binary = find_chromium()
-        exists = Path(binary).exists() if binary else False
+        exists = resolve_binary(binary)
         status_symbol = "[✓]" if exists else "[!]"
         print(f"{status_symbol} Detected Chromium binary: {binary} (available: {exists})")
         sys.exit(0 if exists else 1)
