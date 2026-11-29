@@ -35,7 +35,7 @@ python3 generator.py presentation.html -o Boardroom_Deck.pdf
 - **Safe Scaffolding:** `--scaffold` refuses to clobber an existing deck unless `--force` is passed, and creates any missing parent directories.
 - **Nested Output Paths:** `-o build/q1/Deck.pdf` creates the destination folders instead of letting Chromium fail on a missing directory.
 - **Strict Timeout Validation:** `--timeout` rejects zero or negative values with exit code 2 so a bad flag never reaches Chromium.
-- **Missing Browser Detection:** a Chromium binary that does not exist exits with a clear install hint before any subprocess is spawned, instead of surfacing a bare .
+- **Missing Browser Detection:** a Chromium binary that does not exist exits with a clear install hint before any subprocess is spawned, instead of surfacing a bare FileNotFoundError traceback.
 - **Version Probe:** `python3 generator.py --version` prints the installed release.
 - **Zero-Clipping Compositor:** Uses `--headless=new` and `--run-all-compositor-stages-before-draw` to prevent partial font renders.
 
